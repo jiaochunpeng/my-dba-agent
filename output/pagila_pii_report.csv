@@ -1,0 +1,16 @@
+table_name,column_name,pii_type,risk_level,probability
+actor,first_name,Full Name,Low,0.3
+actor,last_name,Full Name,Low,0.3
+address,address,Home Address,Medium,0.95
+address,address2,Home Address,Medium,0.95
+address,phone,Phone Number,High,0.95
+address,postal_code,Postal Code,Medium,0.95
+city,city,City,Low,0.95
+customer,email,Email Address,Medium,0.99
+customer,first_name,Full Name,Low,0.95
+customer,last_name,Full Name,Low,0.95
+staff,email,Email Address,Medium,0.99
+staff,first_name,Full Name,Low,0.95
+staff,last_name,Full Name,Low,0.95
+staff,password,Password,High,0.99
+staff,username,Username,Medium,0.95

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "db_agent": {
+      "type": "local",
+      "command": ["python3", "/home/joseph/MyProjects/my-dba-agent/mcp/db_agent.py"],
+      "enabled": true
+    }
+  },
+  "instructions": ["welcome.md"],
+  "command": {
+    "db-status": {
+      "template": "Run run_sql_command(\"SELECT current_database()\") to check database connection and output the result.",
+      "description": "Check database connection status"
+    },
+    "help": {
+      "template": "List all MCP tools and loaded skills, briefly describing each tool's purpose and each skill's use case.",
+      "description": "List all available MCP tools and skills"
+    }
+  }
+}
