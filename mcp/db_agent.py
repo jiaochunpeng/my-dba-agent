@@ -168,11 +168,12 @@ def run_sql_command(sql: str):
     If UPDATE/DELETE/DROP, executes the modification and returns a success message.
     """
     _ensure_connection()
-    sql_lower = sql.lower().strip()
+    stripped = sql.strip()
+    sql_lower = stripped.lower()
 
     if sql_lower.startswith("select"):
         if "top" not in sql_lower:
-            sql = f"{sql[:6]} TOP 100 {sql[6:]}"
+            sql = f"SELECT TOP 100 {stripped[6:]}"
         with engine.connect() as conn:
             result = conn.execute(text(sql))
             return [dict(row._mapping) for row in result]
