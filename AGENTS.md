@@ -2,14 +2,6 @@
 
 MS SQL Server database agent powered by OpenCode + FastMCP, with Microsoft Entra authentication support.
 
-## Quick start
-
-```bash
-pip install sqlalchemy mcp fastmcp pyodbc
-```
-
-Requires [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) installed on the machine.
-
 ## Project structure
 
 | Path | Purpose |
@@ -17,8 +9,8 @@ Requires [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/c
 | `mcp/db_agent.py` | MCP server — dynamic SQL Server connection via profiles stored in `servers.ini` |
 | `mcp/servers.ini` | Connection profiles (prefer-name → connection parameters) |
 | `.agents/skills/` | 4 skills: `pii-detector`, `data-masking`, `lineage-analysis`, `saved-queries` |
-| `.opencode/opencode.json` | Registers MCP tool, loads `welcome.md` as instructions |
-| `Instructions.md` | Safety constraints — confirm UPDATE/DELETE/DROP, no DROP DATABASE |
+| `.opencode/opencode.json` | Registers MCP tool, loads `AGENTS.md` as instructions |
+| `AGENTS.md` | Agent instructions, safety constraints, and operation guidelines |
 
 ## Connection profiles (`servers.ini`)
 
@@ -95,9 +87,15 @@ Say "Ready to help! Type `/help` to view capabilities anytime, or `/db-status` t
 ## Session rules
 
 1. Follow the session start flow above every time.
-2. Before UPDATE/DELETE/DROP, show the full SQL and wait for explicit user confirmation.
-3. `/db-status` — run `run_sql_command("SELECT DB_NAME()")` to check connection.
-4. `/help` — list all MCP tools and loaded skills.
+2. Before executing any `UPDATE`, `DELETE`, `DROP`, or `TRUNCATE` operations, show the full SQL and wait for the user to explicitly say "execute" or "OK" before calling the tool.
+3. `DROP DATABASE` is strictly prohibited.
+4. `/db-status` — run `run_sql_command("SELECT DB_NAME()")` to check connection.
+5. `/help` — list all MCP tools and loaded skills.
+
+> Tip: Type `/help` to view capabilities anytime. Type `/db-status` to manually check database connection.
+
+## Output Style
+- Keep responses concise. When displaying query results, use Markdown tables by default.
 
 ## Tools
 

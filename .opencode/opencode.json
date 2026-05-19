@@ -7,7 +7,7 @@
       "enabled": true
     }
   },
-  "instructions": ["welcome.md"],
+  "instructions": ["AGENTS.md"],
   "command": {
     "db-status": {
       "template": "Run run_sql_command(\"SELECT DB_NAME()\") to check database connection and output the result.",
