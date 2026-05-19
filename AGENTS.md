@@ -1,43 +1,108 @@
 # my-dba-agent
 
-PostgreSQL database agent powered by OpenCode + FastMCP.
+MS SQL Server database agent powered by OpenCode + FastMCP, with Microsoft Entra authentication support.
 
 ## Quick start
 
 ```bash
-.venv/bin/python -m pip install -r /dev/stdin <<< "sqlalchemy mcp fastmcp psycopg2-binary"
+pip install sqlalchemy mcp fastmcp pyodbc
 ```
 
-Or activate venv: `source .venv/bin/activate`.
+Requires [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) installed on the machine.
 
 ## Project structure
 
 | Path | Purpose |
 |------|---------|
-| `mcp/db_agent.py` | Single MCP server — SQLAlchemy + FastMCP, connects to `pagila` on localhost:5432 |
+| `mcp/db_agent.py` | MCP server — dynamic SQL Server connection via profiles stored in `servers.ini` |
+| `mcp/servers.ini` | Connection profiles (prefer-name → connection parameters) |
 | `.agents/skills/` | 4 skills: `pii-detector`, `data-masking`, `lineage-analysis`, `saved-queries` |
-| `.opencode/opencode.json` | Registers MCP tool, loads `welcome.md` as instructions, defines `/db-status` / `/help` |
+| `.opencode/opencode.json` | Registers MCP tool, loads `welcome.md` as instructions |
 | `Instructions.md` | Safety constraints — confirm UPDATE/DELETE/DROP, no DROP DATABASE |
 
-## Database
+## Connection profiles (`servers.ini`)
 
-- **PostgreSQL** — `postgresql://joseph:!!!111QQQqqq@localhost:5432/pagila`
-- SELECT auto-appends `LIMIT 100` unless `limit` already present (source: `mcp/db_agent.py:48`)
+Each section = a **prefer name**. Keys are SQL Server connection parameters.
+
+```ini
+[Example-Interactive]
+server=myserver.database.windows.net
+database=mydatabase
+authentication=ActiveDirectoryInteractive
+port=1433
+trust_cert=false
+encrypt=true
+driver=ODBC Driver 18 for SQL Server
+```
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `server` | Yes | SQL Server hostname or IP |
+| `database` | Yes | Database name |
+| `authentication` | Yes | `ActiveDirectoryInteractive`, `ActiveDirectoryIntegrated`, `ActiveDirectoryPassword`, `ActiveDirectoryMSI`, `SqlPassword` |
+| `username` | No | For password-based auth methods |
+| `password` | No | For password-based auth methods |
+| `port` | No | Default `1433` |
+| `trust_cert` | No | `true`/`false`, default `false` |
+| `encrypt` | No | `true`/`false`, default `true` |
+| `driver` | No | Default `ODBC Driver 18 for SQL Server` |
+
+## Session start flow
+
+On every session start, follow these steps **in order**:
+
+### Step 1 — Show available profiles
+
+Call `list_server_profiles()`. Present the result to the user as a numbered list.
+
+### Step 2 — Ask user to choose
+
+Prompt the user with three options:
+1. Pick an existing profile by its prefer name
+2. **Register a new server** — ask for all required fields (`profile_name`, `server`, `database`, `authentication`, and optional fields), then call `register_server_profile(...)`
+3. Re-display the list
+
+### Step 3 — Connect
+
+Call `connect_to_server("<chosen_profile_name>")`.
+
+- If the call returns a string starting with `[ERROR]`, display the error reason to the user and go back to Step 1.
+- If the call returns a string starting with `[OK]`, display the success message verbatim (e.g. `[OK] prod-sql.database.windows.net/myapp_db successfully connected`). Then proceed to Step 4.
+
+### Step 4 — Confirm connection
+
+Call `run_sql_command("SELECT DB_NAME()")` and display the result as:
+```
+> [database_name]
+```
+
+Then send your welcome message.
 
 ## Session rules
 
-1. On every session start, run `run_sql_command("SELECT current_database()")` and display: `> [result]`
-2. Before UPDATE/DELETE/DROP, show the full SQL and wait for explicit user confirmation
-3. `/db-status` — check connection; `/help` — list tools + skills
+1. Follow the session start flow above every time.
+2. Before UPDATE/DELETE/DROP, show the full SQL and wait for explicit user confirmation.
+3. `/db-status` — run `run_sql_command("SELECT DB_NAME()")` to check connection.
+4. `/help` — list all MCP tools and loaded skills.
 
 ## Tools
 
 | Tool | Use |
 |------|-----|
-| `run_sql_command(sql)` | Universal SQL executor |
-| `get_db_metadata()` | All public tables, columns, types |
+| `list_server_profiles()` | List saved profiles from `servers.ini` |
+| `connect_to_server(profile_name)` | Connect using a saved profile |
+| `register_server_profile(...)` | Add a new profile to `servers.ini` |
+| `remove_server_profile(profile_name)` | Delete a profile from `servers.ini` |
+| `run_sql_command(sql)` | Universal SQL executor against current connection |
+| `get_db_metadata()` | All tables, columns, types (current DB) |
 | `get_sample_with_header(table?, limit?)` | Sample rows for analysis |
 
-## Also configured for Goose
+## Authentication values
 
-`.goose/config.yaml` mirrors the same MCP server. Any skill/instruction changes should keep both in sync.
+| Value | Use case |
+|-------|----------|
+| `ActiveDirectoryInteractive` | Interactive pop-up / browser (human at keyboard) |
+| `ActiveDirectoryIntegrated` | SSO with current Windows/Entra identity |
+| `ActiveDirectoryPassword` | Username + password with Entra |
+| `ActiveDirectoryMSI` | Managed Service Identity (Azure VM/App) |
+| `SqlPassword` | Traditional SQL Server login |
