@@ -109,10 +109,10 @@ upstream_dependencies:     # traced by lineage-analysis skill
 
 ### Stored Procedure
 
-Uses the **lineage-analysis** skill to trace:
-- **Upstream** — tables/views read via FROM/JOIN (data inputs)
-- **Downstream** — tables written to via INSERT/UPDATE/DELETE/MERGE (data outputs)
-- **Nested** — other stored procedures invoked via EXEC/CALL (neither input nor output, but a sibling call)
+Uses the **lineage-analysis** skill to trace three disjoint categories — no `dependencies` field needed:
+- **Upstream** — tables/views read via FROM/JOIN (data inputs). Include global temp tables (`##GlobalTemp`) as they carry external state. Skip local temp tables (`#TempTable`) and CTEs/subquery aliases.
+- **Downstream** — tables written to via INSERT/UPDATE/DELETE/MERGE (data outputs). Resolve aliases by matching `FROM real_table alias` to find the actual table name. Skip local temp tables (`#TempTable` — single `#`) but include global temp tables (`##GlobalTemp` — double `##`) as they represent external state. Skip short alias names (1-3 chars without a real table resolution).
+- **Nested** — other stored procedures invoked via EXEC/CALL (neither input nor output, but a sibling call).
 
 ```yaml
 ---
@@ -133,7 +133,7 @@ upstream_dependencies:
 downstream_outputs:
   - table: ACCTRISKRATINGHIST
     operation: INSERT/UPDATE
-nested_calls:              # invoked via EXEC/CALL — traced by lineage-analysis
+nested_calls:
   - dbo.usp_GetDelinquency
 ---
 ```
@@ -244,11 +244,26 @@ Updated 45 table descriptions from PDF. 44 tables remain [AI-generated]. Flagged
 ## AI-Description Rules
 
 When a description is missing from the source (no PDF entry):
-1. Analyze the object name, column names, and script body.
-2. For tables: infer business purpose from column names (e.g. `ACCTBAL` → "stores account balance history").
-3. For views: summarize what the JOINs produce.
-4. For stored procedures: first run **lineage-analysis** to understand the full input → processing → output flow, then describe it referencing upstream sources and downstream targets.
+
+1. **Analyze the script body** — never use the first comment line as the description. Read the full SQL to understand the major logic.
+
+2. **For tables**: infer business purpose from column names (e.g. `ACCTBAL` → "stores account balance history").
+
+3. **For views**: analyze SELECT columns, FROM tables, JOINs, WHERE filters, GROUP BY aggregations, and CASE expressions. Build a description from:
+   - Key business domain (member, account, loan, transaction, etc.)
+   - Source tables (list up to 3)
+   - Whether it aggregates
+   - Number of classification rules (CASE expressions)
+   - Key filter conditions
+
+4. **For stored procedures**: first run **lineage-analysis** to understand upstream/downstream/nested flows. Then analyze the script body to determine:
+   - Operation type (INSERT/UPDATE/DELETE/MERGE/TRUNCATE)
+   - Business domain from referenced tables
+   - Target output tables from downstream data
+   - Key parameters
+
 5. Prefix AI-generated descriptions with `[AI-generated]` so they can be distinguished from authoritative sources.
+
 6. When a PDF is ingested later, replace `[AI-generated]` descriptions with PDF descriptions where available.
 
 ## Directory Structure Summary

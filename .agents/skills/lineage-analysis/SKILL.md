@@ -27,16 +27,20 @@ Obtain the source code for each target object.
 
 Analyze the `FROM`, `JOIN`, and `APPLY` clauses.
 
-- **Permanent Tables & Views**: Primary upstream dependencies.
+- **Permanent Tables & Views**: Primary upstream dependencies. Only capture real table/view names, not aliases or CTE names.
 - **Global Temporary Tables**: (e.g., `##TempTable`) **Must be included** as they represent external state dependencies.
 - **Local Temp Tables/CTEs**: **Ignore** (e.g., `#TempTable` or `WITH...`).
 - **Recursive Dependencies**: If a script calls another View or Function, that object is an upstream dependency.
+- **Aliases**: Do not capture alias names as tables. Match `FROM real_table alias` patterns — the alias is the name after the table, not the table itself.
 
 ## 4. Trace Downstream Impacts (Outputs & Side Effects)
 
 Focus on data modification and procedural calls.
 
 - **DML Operations**: `INSERT INTO`, `UPDATE`, `DELETE`, and `MERGE`. The target tables are categorized as **Outputs**.
+- **Alias Resolution**: For `UPDATE tgt ... FROM real_table tgt`, resolve `tgt` to `real_table` by looking at the FROM clause alias mapping. Do not report short (1-3 char) names unless they resolve to a real table.
+- **Temp Tables**: Skip reporting on local temp tables (`#temp`) as downstream outputs — they're intermediate processing steps.
+- **Deduplication**: Merge duplicate table+operation entries.
 - **Nested Executions**: `EXEC` or `CALL` statements. The invoked Stored Procedure is a downstream dependency.
 
 ## 5. Advanced Enhancements
@@ -44,6 +48,7 @@ Focus on data modification and procedural calls.
 - **Dynamic SQL**: Scan for `EXEC(@sql)` where table names are built dynamically.
 - **Cross-Server Links**: Identify four-part names (`LinkedServer.DB.Schema.Table`).
 - **Conditional Lineage**: Note if dependencies only exist under specific `IF/ELSE` conditions.
+- **Bracket Handling**: Strip `[...]` brackets from captured names. Clean up three-part names to remove redundant segments.
 
 ## Output Format
 
