@@ -99,10 +99,10 @@ name: VW_CYDER_LOC_OD_MEMBER
 schema: dbo
 description: Consolidates member details with their Line of Credit and Overdraft product balances.
 source_tables:
-  - Cyder.BASE_MEMBER
+  - Analytics.Cyder.BASE_MEMBER
   - Numero.DW.LOC
 upstream_dependencies:     # traced by lineage-analysis skill
-  - Cyder.BASE_MEMBER
+  - Analytics.Cyder.BASE_MEMBER
   - Numero.DW.LOC
 ---
 ```
@@ -113,6 +113,25 @@ Uses the **lineage-analysis** skill to trace three disjoint categories — no `d
 - **Upstream** — tables/views read via FROM/JOIN (data inputs). Include global temp tables (`##GlobalTemp`) as they carry external state. Skip local temp tables (`#TempTable`) and CTEs/subquery aliases.
 - **Downstream** — tables written to via INSERT/UPDATE/DELETE/MERGE (data outputs). Resolve aliases by matching `FROM real_table alias` to find the actual table name. Skip local temp tables (`#TempTable` — single `#`) but include global temp tables (`##GlobalTemp` — double `##`) as they represent external state. Skip short alias names (1-3 chars without a real table resolution).
 - **Nested** — other stored procedures invoked via EXEC/CALL (neither input nor output, but a sibling call).
+
+### Lineage Parsing Engine
+
+The lineage parser supports the following SQL name formats when extracting upstream/downstream table references:
+
+| Format | Example | Resolution |
+|--------|---------|------------|
+| **4-part** (Server) | `[admin-dwprod].[DNA_Daily].[dbo].[ACCOUNT]` | Strips server → `DNA_Daily.dbo.ACCOUNT` |
+| **3-part** (Cross-DB) | `Numero.DW.Loan` or `[DNA_Daily].[dbo].[ACCOUNT]` | Preserved as `DB.Schema.Table` |
+| **2-part** (Schema) | `CYDER.BASE_ACCOUNT` or `dbo.ACCOUNT` | Normalized to `DB.Schema.Table` (prepends default DB) |
+| **1-part** (Simple) | `ACCOUNT` | Normalized to `DB.dbo.ACCOUNT` (prepends default DB + dbo) |
+| **Double-dot** | `Finance..tbl_PRO_ALM` | Resolved to `Finance.dbo.tbl_PRO_ALM` |
+| **OPENQUERY** | `OPENQUERY([DNA], 'SELECT ... FROM Schema.Table')` | Extracts tables from inner SQL |
+| **Dynamic SQL** | `SET @sql = 'INSERT INTO ' + @tbl + ' SELECT ...'` | Scans string literals containing FROM/JOIN/INSERT/UPDATE |
+| **sp_executesql** | `EXEC sp_executesql @SQL, N'...', @params` | Analyzes SQL statement strings |
+
+**Alias resolution**: For downstream operations (UPDATE/DELETE), the parser builds an alias map from all `FROM real_table alias` patterns. Short names (1-4 chars) are checked against this map. If an alias matches, the real table name is substituted.
+
+**Verification**: Extracted table names are verified against the existing wiki's known tables/views and the reference scripts' CREATE TABLE statements. Unverifiable references are filtered out.
 
 ```yaml
 ---
@@ -128,10 +147,10 @@ parameters:
     type: varchar(50)
     direction: output
 upstream_dependencies:
-  - dbo.ACCOUNT
-  - dbo.ACCTRISKRATINGHIST
+  - DNA_Daily.dbo.ACCOUNT
+  - DNA_Daily.dbo.ACCTRISKRATINGHIST
 downstream_outputs:
-  - table: ACCTRISKRATINGHIST
+  - table: DNA_Daily.dbo.ACCTRISKRATINGHIST
     operation: INSERT/UPDATE
 nested_calls:
   - dbo.usp_GetDelinquency

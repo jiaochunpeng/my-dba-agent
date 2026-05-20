@@ -8,7 +8,7 @@ MS SQL Server database agent powered by OpenCode + FastMCP, with Microsoft Entra
 |------|---------|
 | `mcp/db_agent.py` | MCP server — dynamic SQL Server connection via profiles stored in `servers.ini` |
 | `mcp/servers.ini` | Connection profiles (prefer-name → connection parameters) |
-| `.agents/skills/` | 4 skills: `pii-detector`, `data-masking`, `lineage-analysis`, `saved-queries` |
+| `.agents/skills/` | 8 skills: `pii-detector`, `data-masking`, `lineage-analysis`, `saved-queries`, `db-wiki`, `llm-wiki`, `metastore-wiki-creator`, `cross-db-lineage` |
 | `.opencode/opencode.json` | Registers MCP tool, loads `AGENTS.md` as instructions |
 | `AGENTS.md` | Agent instructions, safety constraints, and operation guidelines |
 
