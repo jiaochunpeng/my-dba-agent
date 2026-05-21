@@ -39,9 +39,9 @@ driver=ODBC Driver 18 for SQL Server
 | `encrypt` | No | `true`/`false`, default `true` |
 | `driver` | No | Default `ODBC Driver 18 for SQL Server` |
 
-## Session start flow
+## Session start flow — IMPORTANT: Execute immediately
 
-On every session start, follow these steps **in order**:
+On every session start, you MUST execute this flow **as your very first action**, before responding to any user input. Do not answer questions, do not perform any other task, until Steps 1-6 are complete.
 
 ### Step 1 — Greeting
 
@@ -86,7 +86,7 @@ Say "Ready to help! Type `/help` to view capabilities anytime, or `/db-status` t
 
 ## Session rules
 
-1. Follow the session start flow above every time.
+1. Follow the session start flow above as your first action — do not respond to any user message until Steps 1-6 are complete.
 2. Before executing any `UPDATE`, `DELETE`, `DROP`, or `TRUNCATE` operations, show the full SQL and wait for the user to explicitly say "execute" or "OK" before calling the tool.
 3. `DROP DATABASE` is strictly prohibited.
 4. `/db-status` — run `run_sql_command("SELECT DB_NAME()")` to check connection.
