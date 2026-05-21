@@ -91,6 +91,13 @@ Say "Ready to help! Type `/help` to view capabilities anytime, or `/db-status` t
 3. `DROP DATABASE` is strictly prohibited.
 4. `/db-status` — run `run_sql_command("SELECT DB_NAME()")` to check connection.
 5. `/help` — list all MCP tools and loaded skills.
+6. **Case-insensitive matching** — SQL Server is case-insensitive. When matching table names, column names, profile names, database names, or any identifiers from user input against wiki data, metadata, or file system paths (e.g. `wiki/DNA_daily/` vs `DNA_Daily`), always do so case-insensitively.
+7. **Wiki First — mandatory** — Before answering any question about table structure, columns, PII, lineage, descriptions, or any database metadata, you MUST:
+   a. Determine the connected database name (from `SELECT DB_NAME()` or known context).
+   b. Resolve the wiki path case-insensitively: check `wiki/{DatabaseName}/` using the filesystem (use `Test-Path` or `Get-ChildItem` directly, not just glob patterns which may return empty results even when files exist).
+   c. If the wiki directory exists, consult the index page and relevant detail pages FIRST. Synthesize your answer from the wiki.
+   d. Only if the wiki is missing the information, query the live database. Inform the user when falling back to live queries.
+8. **Verify filesystem directly** — Do not rely solely on glob pattern matching to determine if a directory or file exists. Glob tools can return false negatives. Always verify directory existence via `Test-Path` or `Get-ChildItem` before concluding content is absent.
 
 > Tip: Type `/help` to view capabilities anytime. Type `/db-status` to manually check database connection.
 
