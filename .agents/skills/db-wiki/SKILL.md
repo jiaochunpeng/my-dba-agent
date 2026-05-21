@@ -174,6 +174,18 @@ raw/
 - **SQL scripts** — DDL statements (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`) generated from the database. These provide structure, types, constraints, indexes, and script bodies.
 - **PDF data dictionaries** — Business descriptions for tables, columns, and objects. When a description is missing from the PDF, the LLM generates it by analyzing the script (e.g. inferring "stores customer account balances" from column names like `NOTEBAL`, `ACCTNBR`, `BRANCHNBR`).
 
+## Prioritization Rule — Wiki First
+
+When the user asks about **metadata** (table structure, columns, data types, descriptions), **lineage** (upstream/downstream dependencies, data flow), or **PII** (sensitive columns, risk levels):
+
+1. **FIRST consult the wiki** — search the index, read relevant detail pages, synthesize the answer. Do NOT query the live database directly unless the wiki is missing information.
+2. **If the wiki is incomplete or unsatisfactory** — inform the user what's missing and offer options:
+   - Run a live query against the database
+   - Run **pii-detector** on specific tables
+   - Run **lineage-analysis** on specific objects
+   - Ingest a new source file into the wiki
+3. **Never silently fall back to the database** — always tell the user when you're going live vs. answering from the wiki.
+
 ## Operations
 
 ### Ingest — Process a new source
