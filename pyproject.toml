@@ -1,0 +1,16 @@
+[project]
+name = "my-dba-agent"
+version = "0.1.0"
+description = "OpenCode + FastMCP agent for SQL Server DBA tasks (Beem)."
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.2.0",
+    "sqlalchemy>=2.0",
+    "pyodbc>=5.0",
+]
+
+# This project uses `uv` for package + environment management.
+# - Set up:  uv sync
+# - Run:     uv run python mcp/db_agent.py     (or via opencode — see .opencode/opencode.json)
+# - Add dep: uv add <pkg>
+# Do NOT use plain pip + venv for this project.

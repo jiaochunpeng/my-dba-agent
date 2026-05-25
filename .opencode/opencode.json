@@ -3,7 +3,7 @@
   "mcp": {
     "db_agent": {
       "type": "local",
-      "command": ["C:\\Users\\jjiao\\AppData\\Local\\Programs\\Python\\Python314\\python.exe", "C:\\Users\\jjiao\\Beem AI Solutions\\my-dba-agent\\my-dba-agent\\mcp\\db_agent.py"],
+      "command": ["uv", "--directory", "C:\\Users\\jjiao\\beem-ai-solutions\\my-dba-agent", "run", "python", "mcp\\db_agent.py"],
       "enabled": true
     }
   },
