@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dba": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "--directory", ".claude/mcp/dba",
+        "run", "python", "-m", "dba.server"
+      ],
+      "env": {
+        "DBA_SERVERS_INI": "dba-servers.ini"
+      }
+    }
+  }
+}

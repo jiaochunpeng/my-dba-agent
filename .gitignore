@@ -5,3 +5,5 @@ __pycache__/
 output/
 reference/
 wiki/
+.claude/mcp/
+dba-servers.ini
